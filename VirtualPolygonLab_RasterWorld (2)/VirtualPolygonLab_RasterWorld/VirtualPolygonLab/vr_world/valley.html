@@ -1,0 +1,160 @@
+<!doctype html><html><head><meta charset="utf-8"><title>ScanLine Valley</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;overflow:hidden;font:15px system-ui;background:#000}#go{position:fixed;left:16px;bottom:16px;padding:12px 20px}
+#keys{position:fixed;right:12px;top:12px;color:#fff;background:#0009;padding:10px;white-space:pre}</style></head><body>
+<button id="go">Enter valley</button>
+<div id="keys">WASD walk · mouse look
+Click: place corner
+Enter: run machine
+C: clear   G (hold): spray by hand
+X: algorithm vision   T: giant view
+[ ]: slow / fast time
+V: phone/cardboard stereo</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {VRButton} from 'three/addons/webxr/VRButton.js';
+import {StereoEffect} from 'three/addons/effects/StereoEffect.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), R=Math.random;
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.xr.enabled=true;ren.shadowMap.enabled=true;
+document.body.append(ren.domElement,VRButton.createButton(ren));
+const stereo=new StereoEffect(ren);let split=false;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ccbe8);scene.fog=new THREE.Fog(0x9ccbe8,40,160);
+const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,400),rig=new THREE.Group();cam.position.y=1.7;rig.add(cam);scene.add(rig);rig.position.set(0,0,2);
+scene.add(new THREE.HemisphereLight(0xdff1ff,0x4a5a30,1.4));
+const sun=new THREE.DirectionalLight(0xfff0d0,2);sun.position.set(30,50,10);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70});sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+function mesh(geo,color,x,y,z,parent=scene){const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+const box=(w,h,d,c,x,y,z,p)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);
+const ground=mesh(new THREE.PlaneGeometry(300,300),0x6f9a4a,0,0,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false;
+for(let i=0;i<220;i++){const a=R()*6.28,r=58+R()*70,x=Math.cos(a)*r,z=Math.sin(a)*r;box(.5,2,.5,0x6b4a2f,x,1,z);mesh(new THREE.ConeGeometry(2,5,7),0x2f6b3a,x,4,z)}
+
+/* ---- scan-line core: Global Edge Table + Active Edge Table, even-odd, holes allowed ---- */
+function scanFill(rings,step){
+  const edges=[];
+  for(const ring of rings)ring.forEach((a,i)=>{let b=ring[(i+1)%ring.length];if(a.z===b.z)return;const[lo,hi]=a.z<b.z?[a,b]:[b,a];edges.push({lo,hi,m:(hi.x-lo.x)/(hi.z-lo.z)})});
+  if(!edges.length)return[];
+  const z0=Math.min(...edges.map(e=>e.lo.z)),z1=Math.max(...edges.map(e=>e.hi.z)),get=new Map(),rows=[];
+  for(const e of edges){const k=Math.max(0,Math.ceil((e.lo.z-z0)/step-.5));(get.get(k)||get.set(k,[]).get(k)).push(e)}
+  let aet=[];
+  for(let k=0;z0+(k+.5)*step<z1;k++){
+    const z=z0+(k+.5)*step;
+    for(const e of get.get(k)||[]){e.x=e.lo.x+(z-e.lo.z)*e.m;aet.push(e)}
+    aet=aet.filter(e=>e.hi.z>z).sort((a,b)=>a.x-b.x);
+    const xs=aet.map(e=>e.x),spans=[];for(let i=0;i+1<xs.length;i+=2)spans.push([xs[i],xs[i+1]]);
+    rows.push({z,spans,xs,edges:aet.map(e=>({x:e.x,m:e.m,end:e.hi.z}))});
+    for(const e of aet)e.x+=e.m*step;
+  }
+  return rows;
+}
+const inside=(p,ring)=>ring.reduce((c,a,i)=>{const b=ring[(i+1)%ring.length];return(a.z>p.z)!=(b.z>p.z)&&p.x<a.x+(p.z-a.z)/(b.z-a.z)*(b.x-a.x)?!c:c},false);
+const circle=(x,z,r,n=14)=>[...Array(n)].map((_,i)=>V(x+Math.cos(i/n*6.283)*r,0,z+Math.sin(i/n*6.283)*r));
+
+/* ---- three real-world sites ---- */
+const sites=[
+ {name:'Farm: spray the crop, keep the pond clean',c:V(-28,0,-22),step:1.2,tool:'drone',color:0x7dff6a,holes:[circle(-28,-22,4)]},
+ {name:'Flood: sweep the water, find 6 people',c:V(28,0,-22),step:2,tool:'boat',color:0x55ddff,holes:[]},
+ {name:'Print yard: slice and build your outline',c:V(0,0,30),step:.5,tool:'printer',color:0xffa530,holes:[]}];
+const pond=mesh(new THREE.CircleGeometry(4,28),0x2d6fb0,-28,.06,-22);pond.rotation.x=-Math.PI/2;
+const water=mesh(new THREE.PlaneGeometry(32,32),0x4a6f80,28,.04,-22);water.rotation.x=-Math.PI/2;
+for(let i=0;i<7;i++){const x=16+R()*24,z=-34+R()*24;box(2.5,1.6,2.5,0xc9b79c,x,.5,z);mesh(new THREE.ConeGeometry(2.2,1.2,4),0x9c4535,x,1.9,z)}
+const crops=[];for(let x=-42;x<=-14;x+=1.3)for(let z=-36;z<=-8;z+=1.3)if(Math.hypot(x+28,z+22)>4.5)crops.push(box(.15,.6,.15,0xb9a640,x,.3,z));
+const people=[...Array(6)].map(()=>{const g=new THREE.Group();g.position.set(15+R()*26,0,-35+R()*26);box(.5,.9,.3,0xff5a1f,0,.65,0,g);mesh(new THREE.SphereGeometry(.25),0xd9a066,0,1.35,0,g);g.visible=false;scene.add(g);return g});
+const pad=box(14,.2,14,0x555a63,0,.1,30);
+const drone=new THREE.Group();box(.8,.2,.8,0x222222,0,0,0,drone);const rotors=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>box(.7,.03,.08,0xeeeeee,x*.6,.15,z*.6,drone));scene.add(drone);drone.position.set(-14,3,-8);
+
+/* ---- sound: positional motor + cues ---- */
+let au,pan,osc,gain;
+function audio(){if(au)return;au=new AudioContext();osc=au.createOscillator();osc.type='sawtooth';osc.frequency.value=90;gain=au.createGain();gain.gain.value=0;pan=au.createPanner();pan.panningModel='HRTF';pan.refDistance=4;osc.connect(gain).connect(pan).connect(au.destination);osc.start()}
+function beep(f){if(!au)return;const o=au.createOscillator(),g=au.createGain();o.frequency.value=f;g.gain.setValueAtTime(.15,au.currentTime);g.gain.exponentialRampToValueAtTime(.001,au.currentTime+.3);o.connect(g).connect(au.destination);o.start();o.stop(au.currentTime+.3)}
+function buzz(){for(const s of ren.xr.getSession()?.inputSources||[])s.gamepad?.hapticActuators?.[0]?.pulse(.6,80);navigator.vibrate?.(40)}
+
+/* ---- head-up board (readable inside the headset) ---- */
+const cv=document.createElement('canvas');cv.width=640;cv.height=240;const g2=cv.getContext('2d'),tex=new THREE.CanvasTexture(cv);
+const hud=new THREE.Mesh(new THREE.PlaneGeometry(.8,.3),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false}));hud.position.set(-.25,-.3,-1);hud.renderOrder=9;cam.add(hud);
+function board(lines){g2.clearRect(0,0,640,240);g2.fillStyle='#08141ecc';g2.fillRect(0,0,640,240);g2.fillStyle='#fff';g2.font='23px system-ui';lines.forEach((l,i)=>g2.fillText(l,14,32+i*32));tex.needsUpdate=true}
+
+/* ---- drawing, running, scoring ---- */
+let pts=[],job=null,site=sites[0],vision=true,speed=1,giant=false,score='';
+const outline=new THREE.Group(),paint=new THREE.Group(),xray=new THREE.Group();scene.add(outline,paint,xray);
+const empty=g=>{while(g.children.length){const o=g.children[0];o.geometry.dispose();o.material.dispose();g.remove(o)}};
+function line(a,b,color,parent){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color}));parent.add(l)}
+function redraw(){empty(outline);pts.forEach((p,i)=>{box(.3,1.2,.3,0xffffff,p.x,.6,p.z,outline);if(pts.length>1)line(p.clone().setY(.3),pts[(i+1)%pts.length].clone().setY(.3),0xffffff,outline)})}
+const ray=new THREE.Raycaster();
+function place(origin,dir){if(job)return;ray.set(origin,dir);const hit=ray.intersectObjects([ground,water,pad,pond])[0];if(hit&&hit.distance<80){pts.push(hit.point.clone().setY(0));redraw();beep(500);buzz()}}
+function clear(){pts=[];job=null;score='';redraw();empty(paint);empty(xray);people.forEach(p=>p.visible=false);crops.forEach(c=>{c.material.color.set(0xb9a640);c.scale.y=1});if(au)gain.gain.value=0}
+function run(){
+  if(pts.length<3||job)return;
+  const rows=scanFill([pts,...site.holes],site.step),path=[];
+  const layers=site.tool==='printer'?8:1;
+  for(let l=0;l<layers;l++)rows.forEach((row,i)=>(i%2?[...row.spans].reverse():row.spans).forEach(s=>{const[a,b]=i%2?[s[1],s[0]]:s;path.push({a:V(a,0,row.z),b:V(b,0,row.z),row,l})}));
+  if(!path.length)return;
+  job={path,i:0,t:0,len:0,rows};empty(paint);
+}
+function laid(s){
+  const w=Math.abs(s.b.x-s.a.x),x=(s.a.x+s.b.x)/2,pr=site.tool==='printer';
+  const m=box(Math.max(w,.05),pr?.3:.04,site.step*.92,site.color,x,pr?.35+s.l*.3:.09,s.a.z,paint);
+  if(!pr){m.material.transparent=true;m.material.opacity=.45}
+  wet(x,s.a.z,w/2,site.step/2);job.len+=w;beep(250+s.row.xs.length*80);buzz();
+}
+function wet(x,z,hx,hz){
+  const near=p=>Math.abs(p.x-x)<=hx&&Math.abs(p.z-z)<=hz;
+  if(site.tool==='drone')crops.forEach(c=>{if(near(c.position)){c.material.color.set(0x39b54a);c.scale.y=1.8}});
+  if(site.tool==='boat')people.forEach(p=>{if(!p.visible&&near(p.position)){p.visible=true;beep(900)}});
+}
+function finish(){
+  const area=job.len*site.step;
+  if(site.tool==='drone'){const t=crops.filter(c=>inside(c.position,pts)),d=t.filter(c=>c.scale.y>1).length;score=`Sprayed ${d}/${t.length} plants in zone, pond skipped`}
+  else if(site.tool==='boat')score=`Found ${people.filter(p=>p.visible).length}/6, swept ${area.toFixed(0)} m²`;
+  else score=`Printed 8 layers, ${job.len.toFixed(0)} m of bead`;
+  job=null;gain&&(gain.gain.value=0);beep(1200);
+}
+/* Imagination: the algorithm's hidden state drawn into the world */
+function showState(row){
+  empty(xray);if(!vision)return;
+  line(V(site.c.x-18,.5,row.z),V(site.c.x+18,.5,row.z),0xff2255,xray);
+  row.edges.forEach((e,i)=>{line(V(e.x,0,row.z),V(e.x,5,row.z),i%2?0xff44ff:0xffff33,xray);line(V(e.x,.5,row.z),V(e.x+e.m*(e.end-row.z),.5,e.end),0x33ffcc,xray)});
+}
+
+/* ---- input: desktop + VR controllers ---- */
+const keys={};let yaw=0,pitch=0;
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Enter')run();if(e.code==='KeyC')clear();if(e.code==='KeyX'){vision=!vision;empty(xray)}if(e.code==='KeyT')giant=!giant;if(e.code==='KeyV'){split=!split;if(!split){ren.setViewport(0,0,innerWidth,innerHeight);ren.setScissorTest(false)}}if(e.code==='BracketLeft')speed/=2;if(e.code==='BracketRight')speed*=2});
+addEventListener('keyup',e=>keys[e.code]=0);
+document.getElementById('go').onclick=()=>{audio();ren.domElement.requestPointerLock()};
+addEventListener('mousemove',e=>{if(document.pointerLockElement){yaw-=e.movementX*.002;pitch=Math.max(-1.4,Math.min(1.4,pitch-e.movementY*.002))}});
+ren.domElement.addEventListener('mousedown',()=>{if(document.pointerLockElement)place(cam.getWorldPosition(V()),cam.getWorldDirection(V()))});
+for(let i=0;i<2;i++){const c=ren.xr.getController(i);rig.add(c);line(V(),V(0,0,-6),0xffffff,c);
+  c.addEventListener('selectstart',()=>{audio();const q=c.getWorldQuaternion(new THREE.Quaternion());place(c.getWorldPosition(V()),V(0,0,-1).applyQuaternion(q))});
+  c.addEventListener('squeezestart',()=>job?null:run())}
+const held={};
+function pads(dt){let mx=0,mz=0,spray=false;
+  for(const s of ren.xr.getSession()?.inputSources||[]){const p=s.gamepad;if(!p)continue;
+    const press=(n,f)=>{const k=s.handedness+n,d=p.buttons[n]?.pressed;if(d&&!held[k])f();held[k]=d};
+    if(s.handedness==='left'){mx=p.axes[2]||0;mz=p.axes[3]||0;press(4,()=>{vision=!vision;empty(xray)});press(5,clear)}
+    else{press(4,()=>giant=!giant);spray=p.buttons[5]?.pressed;if(Math.abs(p.axes[2])>.8&&!held.turn)rig.rotation.y-=Math.sign(p.axes[2])*.52;held.turn=Math.abs(p.axes[2])>.8}}
+  return{mx,mz,spray}}
+
+const clock=new THREE.Clock();let tick=0,hand=0;
+ren.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.05),vr=ren.xr.isPresenting,p=pads(dt);tick+=dt;
+  if(!vr){rig.rotation.y=yaw;cam.rotation.x=pitch}
+  const mx=p.mx+(keys.KeyD?1:0)-(keys.KeyA?1:0),mz=p.mz+(keys.KeyS?1:0)-(keys.KeyW?1:0);
+  const f=cam.getWorldDirection(V()).setY(0).normalize(),r=V(-f.z,0,f.x),move=r.multiplyScalar(mx).addScaledVector(f,-mz);
+  rig.position.addScaledVector(move,dt*(giant?18:6));rig.position.clampLength(0,70);
+  rig.position.y=giant?22:(!vr&&move.lengthSq()?Math.abs(Math.sin(tick*9))*.05:0);
+  const head=cam.getWorldPosition(V()),near=sites.reduce((a,b)=>head.distanceTo(a.c)<head.distanceTo(b.c)?a:b);
+  if(near!==site&&!job){site=near;clear()}
+  if((keys.KeyG||p.spray)&&site.tool==='drone'){wet(head.x,head.z,1,1);if(R()<.2){const m=box(1.5,.03,1.5,site.color,head.x,.08,head.z,paint);hand+=2.25}}
+  if(job){const s=job.path[job.i];job.t+=dt*speed*14/Math.max(s.a.distanceTo(s.b),1);
+    const at=s.a.clone().lerp(s.b,Math.min(job.t,1));drone.position.set(at.x,site.tool==='boat'?.6:site.tool==='printer'?1.2+s.l*.3:3,at.z);showState(s.row);
+    if(au){gain.gain.value=.06;pan.positionX.value=at.x;pan.positionY.value=drone.position.y;pan.positionZ.value=at.z}
+    if(job.t>=1){laid(s);job.t=0;if(++job.i===job.path.length)finish()}}
+  if(au){const l=au.listener,d=cam.getWorldDirection(V());if(l.positionX){l.positionX.value=head.x;l.positionY.value=head.y;l.positionZ.value=head.z;l.forwardX.value=d.x;l.forwardY.value=d.y;l.forwardZ.value=d.z}}
+  rotors.forEach(o=>o.rotation.y+=dt*40);water.position.y=.04+Math.sin(tick*2)*.02;
+  const row=job?.path[job.i].row;
+  board([site.name,`Corners ${pts.length}   speed ${speed}x   hand-sprayed ${hand.toFixed(0)} m²`,
+    row?`Active edges ${row.edges.length}  spans ${row.spans.length}`:pts.length<3?'Place at least 3 corners':'Squeeze / Enter to run',
+    row&&vision?'x: '+row.xs.map(x=>x.toFixed(1)).slice(0,6).join(' | '):'',score]);
+  split&&!vr?stereo.render(scene,cam):ren.render(scene,cam);
+});
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+</script></body></html>

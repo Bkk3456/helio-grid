@@ -1,0 +1,469 @@
+{
+  "_comment": "Normalized coordinates: (0,0) top-left, (1,1) bottom-right of the canvas. 'radius' is a fraction of the shorter canvas side. Add your own entries here.",
+  "presets": [
+    {
+      "name": "Triangle",
+      "type": "regular",
+      "sides": 3,
+      "center": [
+        0.3,
+        0.5
+      ],
+      "radius": 0.38
+    },
+    {
+      "name": "Square",
+      "type": "regular",
+      "sides": 4,
+      "center": [
+        0.5,
+        0.5
+      ],
+      "radius": 0.38,
+      "rotation": 45
+    },
+    {
+      "name": "Rectangle",
+      "type": "rectangle",
+      "x": 0.25,
+      "y": 0.3,
+      "w": 0.5,
+      "h": 0.4
+    },
+    {
+      "name": "Pentagon",
+      "type": "regular",
+      "sides": 5,
+      "center": [
+        0.5,
+        0.5
+      ],
+      "radius": 0.4
+    },
+    {
+      "name": "Hexagon",
+      "type": "regular",
+      "sides": 6,
+      "center": [
+        0.5,
+        0.5
+      ],
+      "radius": 0.4
+    },
+    {
+      "name": "Octagon",
+      "type": "regular",
+      "sides": 8,
+      "center": [
+        0.5,
+        0.5
+      ],
+      "radius": 0.4
+    },
+    {
+      "name": "Star",
+      "type": "star",
+      "points": 5,
+      "center": [
+        0.5,
+        0.52
+      ],
+      "outer": 0.45,
+      "inner": 0.19
+    },
+    {
+      "name": "Concave U",
+      "type": "vertices",
+      "vertices": [
+        [
+          0.58,
+          0.15
+        ],
+        [
+          0.68,
+          0.15
+        ],
+        [
+          0.68,
+          0.6
+        ],
+        [
+          0.8,
+          0.6
+        ],
+        [
+          0.8,
+          0.15
+        ],
+        [
+          0.9,
+          0.15
+        ],
+        [
+          0.9,
+          0.85
+        ],
+        [
+          0.58,
+          0.85
+        ]
+      ]
+    },
+    {
+      "name": "Arrow",
+      "type": "vertices",
+      "vertices": [
+        [
+          0.15,
+          0.4
+        ],
+        [
+          0.55,
+          0.4
+        ],
+        [
+          0.55,
+          0.22
+        ],
+        [
+          0.85,
+          0.5
+        ],
+        [
+          0.55,
+          0.78
+        ],
+        [
+          0.55,
+          0.6
+        ],
+        [
+          0.15,
+          0.6
+        ]
+      ]
+    },
+    {
+      "name": "Pentagram",
+      "type": "star_polygon",
+      "points": 5,
+      "step": 2,
+      "center": [
+        0.5,
+        0.52
+      ],
+      "radius": 0.45
+    },
+    {
+      "name": "Comb",
+      "type": "vertices",
+      "vertices": [
+        [
+          0.15,
+          0.2
+        ],
+        [
+          0.25,
+          0.2
+        ],
+        [
+          0.25,
+          0.6
+        ],
+        [
+          0.35,
+          0.6
+        ],
+        [
+          0.35,
+          0.2
+        ],
+        [
+          0.45,
+          0.2
+        ],
+        [
+          0.45,
+          0.6
+        ],
+        [
+          0.55,
+          0.6
+        ],
+        [
+          0.55,
+          0.2
+        ],
+        [
+          0.65,
+          0.2
+        ],
+        [
+          0.65,
+          0.6
+        ],
+        [
+          0.75,
+          0.6
+        ],
+        [
+          0.75,
+          0.2
+        ],
+        [
+          0.85,
+          0.2
+        ],
+        [
+          0.85,
+          0.8
+        ],
+        [
+          0.15,
+          0.8
+        ]
+      ]
+    },
+    {
+      "name": "Cube 3D",
+      "type": "cube",
+      "radius": 0.36,
+      "rotation3d": {
+        "yaw": 35,
+        "pitch": -25
+      }
+    },
+    {
+      "name": "Pyramid 3D",
+      "type": "pyramid",
+      "sides": 4,
+      "radius": 0.4,
+      "rotation3d": {
+        "yaw": 25,
+        "pitch": -18
+      }
+    },
+    {
+      "name": "Prism 3D",
+      "type": "prism",
+      "sides": 6,
+      "radius": 0.4,
+      "rotation3d": {
+        "yaw": 20,
+        "pitch": -30
+      }
+    },
+    {
+      "name": "Cylinder 3D",
+      "type": "cylinder",
+      "sides": 20,
+      "radius": 0.4,
+      "rotation3d": {
+        "yaw": 0,
+        "pitch": -28
+      }
+    },
+    {
+      "name": "Octahedron",
+      "type": "octahedron",
+      "radius": 0.42,
+      "rotation3d": {
+        "yaw": 30,
+        "pitch": -20
+      }
+    },
+    {
+      "name": "Icosahedron",
+      "type": "icosahedron",
+      "radius": 0.42,
+      "rotation3d": {
+        "yaw": 20,
+        "pitch": -15
+      }
+    },
+    {
+      "name": "Sphere 3D",
+      "type": "sphere",
+      "stacks": 10,
+      "slices": 16,
+      "radius": 0.42,
+      "rotation3d": {
+        "yaw": 0,
+        "pitch": -20
+      }
+    },
+    {
+      "name": "Torus 3D",
+      "type": "torus",
+      "major": 1.0,
+      "minor": 0.38,
+      "seg_major": 20,
+      "seg_minor": 10,
+      "radius": 0.44,
+      "rotation3d": {
+        "yaw": 10,
+        "pitch": -30
+      }
+    },
+    {
+      "name": "Star 3D",
+      "type": "extrude",
+      "depth": 0.5,
+      "radius": 0.42,
+      "rotation3d": {
+        "yaw": 30,
+        "pitch": -25
+      },
+      "points": [
+        [
+          0,
+          1
+        ],
+        [
+          0.22,
+          0.31
+        ],
+        [
+          0.95,
+          0.31
+        ],
+        [
+          0.36,
+          -0.12
+        ],
+        [
+          0.59,
+          -0.81
+        ],
+        [
+          0,
+          -0.38
+        ],
+        [
+          -0.59,
+          -0.81
+        ],
+        [
+          -0.36,
+          -0.12
+        ],
+        [
+          -0.95,
+          0.31
+        ],
+        [
+          -0.22,
+          0.31
+        ]
+      ]
+    },
+    {
+      "name": "House 3D",
+      "type": "mesh",
+      "radius": 0.42,
+      "rotation3d": {
+        "yaw": 35,
+        "pitch": -15
+      },
+      "vertices": [
+        [
+          -1,
+          -1,
+          -0.7
+        ],
+        [
+          1,
+          -1,
+          -0.7
+        ],
+        [
+          1,
+          0.2,
+          -0.7
+        ],
+        [
+          0,
+          1,
+          -0.7
+        ],
+        [
+          -1,
+          0.2,
+          -0.7
+        ],
+        [
+          -1,
+          -1,
+          0.7
+        ],
+        [
+          1,
+          -1,
+          0.7
+        ],
+        [
+          1,
+          0.2,
+          0.7
+        ],
+        [
+          0,
+          1,
+          0.7
+        ],
+        [
+          -1,
+          0.2,
+          0.7
+        ]
+      ],
+      "faces": [
+        [
+          0,
+          4,
+          3,
+          2,
+          1
+        ],
+        [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        [
+          0,
+          1,
+          6,
+          5
+        ],
+        [
+          1,
+          2,
+          7,
+          6
+        ],
+        [
+          2,
+          3,
+          8,
+          7
+        ],
+        [
+          3,
+          4,
+          9,
+          8
+        ],
+        [
+          4,
+          0,
+          5,
+          9
+        ]
+      ]
+    }
+  ],
+  "_comment_3d": "3D presets: types cube, box, prism, cylinder, pyramid, octahedron, icosahedron, sphere, torus, extrude (2D points), mesh (vertices + faces). rotation3d = starting yaw/pitch/roll."
+}
